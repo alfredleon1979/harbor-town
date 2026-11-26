@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harbor Town Project</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a harbor master's work board. One column, phases stacked like a shipping manifest, water-line backdrop. */
+:root{
+  --bg:#e3eef0; --surface:#f6fafb; --ink:#10262b; --muted:#476067; --line:#a9c3c9;
+  --sea:#1b6b82; --buoy:#b93d24; --good:#2d7a4d; --sand:#f1e4c3;
+  --display:"Pixelify Sans","Courier New",monospace;
+  --body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0b1c21; --surface:#122a31; --ink:#e4f0ee; --muted:#9bb8bd; --line:#27474f;
+    --sea:#5bc0dc; --buoy:#f07b5e; --good:#6fd194; --sand:#3a3320;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0b1c21; --surface:#122a31; --ink:#e4f0ee; --muted:#9bb8bd; --line:#27474f;
+  --sea:#5bc0dc; --buoy:#f07b5e; --good:#6fd194; --sand:#3a3320;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.55}
+#waves{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+main{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:28px 16px 80px;display:flex;flex-direction:column;gap:24px}
+h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(2rem,6vw,3rem)}
+h2{font-size:1.4rem}
+p{margin:0}
+.eyebrow{font-family:var(--display);font-size:.95rem;color:var(--buoy);letter-spacing:.08em;text-transform:uppercase}
+.lede{color:var(--muted);max-width:60ch}
+header{display:flex;flex-direction:column;gap:10px}
+.namerow{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.inp{font:inherit;font-family:var(--display);font-size:1.1rem;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:6px 10px;min-width:0;width:100%;max-width:240px}
+.inp.wide{max-width:320px}
+:focus-visible{outline:3px solid var(--buoy);outline-offset:2px}
+
+.tide{border:2px solid var(--line);background:var(--surface);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.bar{height:18px;border:2px solid var(--ink);border-radius:4px;background:var(--bg);overflow:hidden}
+.bar > span{display:block;height:100%;background:var(--sea);width:0;transition:width .3s}
+.pips{display:flex;gap:6px;flex-wrap:wrap}
+.pip{width:30px;height:30px;border:2px solid var(--line);border-radius:4px;display:grid;place-items:center;font-family:var(--display);font-size:.95rem;color:var(--muted);background:var(--bg)}
+.pip.now{border-color:var(--buoy);color:var(--buoy)}
+.pip.fin{background:var(--good);border-color:var(--good);color:var(--bg)}
+.stat{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-family:var(--display)}
+
+.phase{border:2px solid var(--line);background:var(--surface);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.phase.now{border-color:var(--buoy);box-shadow:4px 4px 0 var(--buoy)}
+.phase.fin{border-color:var(--good)}
+.phase.locked{opacity:.65;border-style:dashed}
+.phead{display:flex;gap:12px;align-items:start}
+.num{font-family:var(--display);font-size:1.8rem;line-height:1;color:var(--buoy);min-width:30px}
+.phase.fin .num{color:var(--good)}
+.goal{color:var(--muted);font-size:.95rem}
+.badge{margin-left:auto;font-family:var(--display);font-size:.85rem;border:2px solid currentColor;border-radius:4px;padding:2px 8px;white-space:nowrap}
+.fin .badge{color:var(--good)}
+.now .badge{color:var(--buoy)}
+.tasks{display:flex;flex-direction:column;gap:10px}
+.task{border:2px solid var(--line);border-radius:6px;padding:10px 12px;background:var(--bg);display:flex;flex-direction:column;gap:8px}
+.task.ok{border-color:var(--good)}
+.tag{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--sea);font-weight:700}
+.tt{font-weight:700}
+.td{color:var(--muted);font-size:.95rem}
+.checks{display:flex;flex-wrap:wrap;gap:8px 18px}
+.checks label{display:flex;gap:8px;align-items:center;cursor:pointer;min-height:36px}
+.checks input{width:26px;height:26px;accent-color:var(--good);cursor:pointer;margin:0}
+.btn{font:inherit;font-weight:700;border:2px solid var(--ink);background:var(--surface);color:var(--ink);border-radius:6px;padding:8px 14px;cursor:pointer;min-height:44px}
+.btn:hover{background:var(--sand)}
+.open{background:var(--surface);border:3px solid var(--good);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.open h2{color:var(--good)}
+details{background:var(--surface);border:2px solid var(--line);border-radius:6px;padding:12px 16px}
+summary{cursor:pointer;font-family:var(--display);font-size:1.15rem}
+.inner{display:flex;flex-direction:column;gap:10px;margin-top:10px;max-width:68ch}
+.inner ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.hidden{display:none}
+@media (max-width:600px){ .phead{flex-wrap:wrap} .badge{margin-left:42px} }
+</style>
+</head>
+<body>
+<canvas id="waves" aria-hidden="true"></canvas>
+<main>
+  <header>
+    <div class="eyebrow">Minecraft project · two builders</div>
+    <h1 id="title">Harbor Town</h1>
+    <p class="lede">Finish line: you both row out from your dock at sunset and look back at a harbor you built, with every light on. Eight phases get you there. Each one opens when the one before it is done.</p>
+    <div class="namerow">
+      <div class="field"><label for="hname">Harbor name</label><input id="hname" class="inp wide" type="text" maxlength="30"></div>
+      <div class="field"><label for="n0">Builder 1</label><input id="n0" class="inp" type="text" maxlength="20"></div>
+      <div class="field"><label for="n1">Builder 2</label><input id="n1" class="inp" type="text" maxlength="20"></div>
+    </div>
+  </header>
+
+  <div class="tide" id="tide"></div>
+  <div id="phases" class="tasks"></div>
+  <div id="finale"></div>
+
+  <details>
+    <summary>Parent notes</summary>
+    <div class="inner">
+      <p>This is a project plan, so there are no points. A task is done when you both agree it is done, and the "Either of you" and "Both, on your own" tags are the places where each of you gets to decide how to approach it.</p>
+      <ul>
+        <li>Works in vanilla survival on Java or Bedrock. It also works in Creative if you want to skip gathering (skip Phase 2).</li>
+        <li>Turn coordinates on (F3 on Java, "Show Coordinates" in Bedrock world settings) for the sign in Phase 1.</li>
+        <li>Screenshot keys for the last phase: F2 on Java. On Bedrock, use the camera button or your device's screenshot shortcut.</li>
+        <li>Water builds draw drowned at night in many biomes. Lantern the dock early and keep a sword and a few torches in your hotbar.</li>
+        <li>Scale numbers freely. A 20-block pier can be 12 for a shorter session, and the lighthouse can be 15 tall instead of 20.</li>
+        <li>Pace: roughly one phase per 30 to 45 minute sitting. Phases 4, 5 and 6 are the biggest builds.</li>
+        <li>Progress saves in this browser on this device only, so use one shared screen.</li>
+        <li>Optional extras once it is done: a fishing contest with a scoreboard, a glass tunnel under the dock, a second harbor across the bay.</li>
+      </ul>
+      <div><button class="btn" id="showall" type="button">Open every phase at once</button> <button class="btn" id="reset" type="button">Start over</button></div>
+    </div>
+  </details>
+</main>
+
+<script>
+(function(){
+  var PHASES = [
+    {t:"Find the harbor", goal:"Pick the spot together before anyone places a block.", tasks:[
+      {id:"p1a", k:"together", t:"Choose the bay", d:"Walk the coast until you find a calm bay or cove at least 40 blocks wide with deep water next to land. Each of you gets one vote."},
+      {id:"p1b", k:"together", t:"Name it and mark it", d:"Pick the harbor name, type it into the field above, and place a sign on the shore with the name and your coordinates."},
+      {id:"p1c", k:"each", t:"Stake your claim", d:"Each of you places a torch tower or banner where you want your own building to go."}
+    ]},
+    {t:"Stockpile", goal:"Gather what the whole harbor will need.", tasks:[
+      {id:"p2a", k:"one", t:"Wood", d:"3 stacks of logs. Craft planks, slabs, stairs, and fences from them."},
+      {id:"p2b", k:"one", t:"Stone and glass", d:"2 stacks of stone bricks (smelt stone, then craft) and 1 stack of glass."},
+      {id:"p2c", k:"one", t:"Lanterns", d:"Mine iron and craft 6 lanterns."},
+      {id:"p2d", k:"each", t:"A fishing rod each", d:"Craft your own fishing rod and keep it in your hotbar."}
+    ]},
+    {t:"The dock", goal:"A pier you can walk out on.", tasks:[
+      {id:"p3a", k:"together", t:"Build the pier", d:"At least 20 blocks long, standing on log or fence posts in the water, wide enough for two to walk side by side."},
+      {id:"p3b", k:"together", t:"Light the pier", d:"A lantern every 5 blocks on both sides."},
+      {id:"p3c", k:"each", t:"Moor a boat", d:"Craft a boat and tie it up beside the pier. Decide where yours goes."}
+    ]},
+    {t:"The lighthouse", goal:"One tall tower that can be seen from anywhere on the water.", tasks:[
+      {id:"p4a", k:"one", t:"Tower", d:"At least 20 blocks tall at the harbor mouth, hollow inside with stairs or a ladder to the top."},
+      {id:"p4b", k:"one", t:"Lamp room", d:"The other builder makes the top: glass walls around a lantern, with a roof. It should be visible from 50 blocks away."},
+      {id:"p4c", k:"together", t:"Look out", d:"Climb up together and write the 3 things you can see from the top on a sign."}
+    ]},
+    {t:"The town", goal:"Buildings that make it feel lived in.", tasks:[
+      {id:"p5a", k:"each", t:"Build your own building", d:"Your choice: harbormaster's office, fish market, tavern, warehouse, or boat shed. Put a sign on it."},
+      {id:"p5b", k:"together", t:"Connect it", d:"A path at least 30 blocks long linking your buildings, the dock, and the lighthouse, lit with torches or lanterns."},
+      {id:"p5c", k:"each", t:"Give the tour", d:"Show the other builder around your building and explain one thing you chose and why."}
+    ]},
+    {t:"The ship", goal:"Something big enough to be the harbor's centerpiece.", tasks:[
+      {id:"p6a", k:"one", t:"Hull", d:"Build a ship at least 15 blocks long, bow to stern, floating at the dock."},
+      {id:"p6b", k:"one", t:"Masts and sails", d:"Two masts of fence or logs, with wool or banners for sails."},
+      {id:"p6c", k:"each", t:"One detail each", d:"Add one thing you came up with: a cabin, a cargo hold with chests, a figurehead, a captain's wheel."}
+    ]},
+    {t:"Stock the market", goal:"Give the town something to sell.", tasks:[
+      {id:"p7a", k:"each", t:"Catch 3 different fish", d:"Use your fishing rod. Cod, salmon, pufferfish, and tropical fish all count as different."},
+      {id:"p7b", k:"together", t:"Build the stalls", d:"At least 3 market stalls on the dock with chests or barrels, each holding a different kind of goods."},
+      {id:"p7c", k:"together", t:"Stock them", d:"Fill every stall with what you caught or made."}
+    ]},
+    {t:"Opening day", goal:"See what you built from the water.", tasks:[
+      {id:"p8a", k:"together", t:"Light every light", d:"Make sure the pier, the path, the market, and the lighthouse are all lit."},
+      {id:"p8b", k:"together", t:"Row out at sunset", d:"Take your boats 40 blocks out and turn around."},
+      {id:"p8c", k:"together", t:"Take the picture", d:"Take a screenshot of the harbor from the water and save it."}
+    ]}
+  ];
+  var KEY = "harbor-town-v1";
+  function fresh(){ return {hname:"", names:["Builder 1","Builder 2"], c:{}, all:false}; }
+  var S = fresh();
+  try{ var raw = localStorage.getItem(KEY); if(raw) S = Object.assign(fresh(), JSON.parse(raw)); }catch(e){}
+  try{
+    if(window.claude && window.claude.hot){
+      if(window.claude.hot.data && window.claude.hot.data.S) S = Object.assign(fresh(), window.claude.hot.data.S);
+      if(window.claude.hot.snapshot) window.claude.hot.snapshot(function(){ return {S:S}; });
+    }
+  }catch(e){}
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+  function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+  function $(id){ return document.getElementById(id); }
+
+  function keys(task){ return task.k==="each" ? [task.id+":0", task.id+":1"] : [task.id]; }
+  function taskDone(task){ return keys(task).every(function(k){ return S.c[k]; }); }
+  function phaseStats(ph){
+    var tot=0, d=0;
+    ph.tasks.forEach(function(t){ keys(t).forEach(function(k){ tot++; if(S.c[k]) d++; }); });
+    return {tot:tot, d:d, done:tot===d};
+  }
+  function currentIndex(){
+    for(var i=0;i<PHASES.length;i++){ if(!phaseStats(PHASES[i]).done) return i; }
+    return PHASES.length;
+  }
+
+  function render(){
+    var cur = currentIndex(), tot=0, dn=0;
+    PHASES.forEach(function(p){ var s=phaseStats(p); tot+=s.tot; dn+=s.d; });
+    var pct = Math.round(dn/tot*100);
+    var name = S.hname.trim();
+    document.title = name ? name+" · Harbor Town Project" : "Harbor Town Project";
+    $("title").textContent = name || "Harbor Town";
+    $("hname").value = S.hname; $("n0").value = S.names[0]; $("n1").value = S.names[1];
+
+    var pips = "";
+    PHASES.forEach(function(p,i){
+      var cls = i<cur ? "pip fin" : (i===cur ? "pip now" : "pip");
+      pips += '<span class="'+cls+'" title="Phase '+(i+1)+': '+esc(p.t)+'">'+(i<cur?"✓":(i+1))+'</span>';
+    });
+    $("tide").innerHTML = '<div class="stat"><span>'+(cur<PHASES.length ? 'Phase '+(cur+1)+' of 8: '+esc(PHASES[cur].t) : 'All 8 phases done')+'</span><span>'+dn+' of '+tot+' steps</span></div>'+
+      '<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'" aria-label="Project progress"><span style="width:'+pct+'%"></span></div>'+
+      '<div class="pips">'+pips+'</div>';
+
+    var h = "";
+    PHASES.forEach(function(p,i){
+      var st = phaseStats(p);
+      var state = st.done ? "fin" : (i===cur ? "now" : (S.all ? "now" : "locked"));
+      var open = st.done || i===cur || S.all;
+      var badge = st.done ? "Done" : (open ? "Open" : "Locked");
+      h += '<section class="phase '+state+'" aria-labelledby="ph'+i+'"><div class="phead"><span class="num">'+(i+1)+'</span><div><h2 id="ph'+i+'">'+esc(p.t)+'</h2><div class="goal">'+esc(p.goal)+'</div></div><span class="badge">'+badge+'</span></div>';
+      if(open){
+        h += '<div class="tasks">';
+        p.tasks.forEach(function(t){
+          var tag = t.k==="together" ? "Together" : (t.k==="one" ? "Either of you" : "Both, on your own");
+          h += '<div class="task'+(taskDone(t)?' ok':'')+'"><span class="tag">'+tag+'</span><div><div class="tt">'+esc(t.t)+'</div><div class="td">'+esc(t.d)+'</div></div><div class="checks">';
+          if(t.k==="each"){
+            for(var n=0;n<2;n++){ h += '<label><input type="checkbox" data-k="'+t.id+':'+n+'"'+(S.c[t.id+":"+n]?' checked':'')+'><span>'+esc(S.names[n])+'</span></label>'; }
+          } else {
+            h += '<label><input type="checkbox" data-k="'+t.id+'"'+(S.c[t.id]?' checked':'')+'><span>Done</span></label>';
+          }
+          h += '</div></div>';
+        });
+        h += '</div>';
+      } else {
+        h += '<div class="goal">Opens after Phase '+i+'.</div>';
+      }
+      h += '</section>';
+    });
+    $("phases").innerHTML = h;
+
+    $("finale").innerHTML = cur===PHASES.length
+      ? '<div class="open"><h2>'+esc(name || "The harbor")+' is open</h2><p>Every phase is done. Tell Claude how it went and what you want to build next. The same task-chain format works for a mountain outpost, a secret base, or a floating city.</p></div>'
+      : "";
+    $("showall").textContent = S.all ? "Go back to one phase at a time" : "Open every phase at once";
+  }
+
+  document.addEventListener("change", function(e){
+    var t = e.target;
+    if(t.matches && t.matches("input[data-k]")){ S.c[t.getAttribute("data-k")] = t.checked; save(); render(); }
+    else if(t.id==="hname"){ S.hname = t.value; save(); render(); }
+    else if(t.id==="n0"||t.id==="n1"){ var i = t.id==="n0"?0:1; S.names[i] = t.value.trim() || ("Builder "+(i+1)); save(); render(); }
+  });
+  $("showall").addEventListener("click", function(){ S.all = !S.all; save(); render(); });
+  var rt=null;
+  $("reset").addEventListener("click", function(){
+    var b=this;
+    if(b.getAttribute("data-armed")){ S=fresh(); save(); render(); b.removeAttribute("data-armed"); b.textContent="Start over"; clearTimeout(rt); }
+    else { b.setAttribute("data-armed","1"); b.textContent="Tap again to erase all progress"; rt=setTimeout(function(){ b.removeAttribute("data-armed"); b.textContent="Start over"; },4000); }
+  });
+
+  /* wave-line backdrop */
+  var cv=$("waves"), cx=cv.getContext("2d");
+  function draw(){
+    var dpr=window.devicePixelRatio||1, w=window.innerWidth, h=window.innerHeight;
+    cv.width=w*dpr; cv.height=h*dpr; cx.setTransform(dpr,0,0,dpr,0,0); cx.clearRect(0,0,w,h);
+    cx.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue("--line").trim()||"#a9c3c9";
+    cx.globalAlpha=.6; cx.lineWidth=1;
+    for(var y=30; y<h+40; y+=26){
+      cx.beginPath();
+      for(var x=0; x<=w; x+=8){
+        var yy = y + 5*Math.sin(x*.02 + y*.05) + 3*Math.sin(x*.047 - y*.03);
+        if(x===0) cx.moveTo(x,yy); else cx.lineTo(x,yy);
+      }
+      cx.stroke();
+    }
+  }
+  draw();
+  window.addEventListener("resize", draw);
+  try{ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw); }catch(e){}
+  new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+
+  render();
+})();
+</script>
+</body>
+</html>
